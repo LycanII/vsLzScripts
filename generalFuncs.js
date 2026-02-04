@@ -8,11 +8,12 @@ const extensionId = 'lz-scripts';
 async function runForInsert( query) {
     let allowIdentity = vscode.workspace.getConfiguration('LzScripts').get('addIdentityColumns') === true;
     let allowMultipleInsert = vscode.workspace.getConfiguration('LzScripts').get('allowInsertPerRow') === true;
+    let includeColumnNamesAsComment = vscode.workspace.getConfiguration('LzScripts').get('includeColumnNamesAsComment') === true;
     let insetStr = [];
 
     let tableInfos = extractTableInfo(query);
     let tableInfo = tableInfos.length > 0 ? tableInfos[0] : {};
-    let table = IsEmptyObj(tableInfo)  ? '' : tableInfo.table.replaceAll('[','').replaceAll(']','');
+    let table = IsEmptyObj(tableInfo)  ? '' : tableInfo.table.replaceAll('[','').replaceAll(']','').trim();
 
     const mssqlApi = await getMssqlApi();
     const connectionUri = await connectToActiveEditor();
@@ -68,11 +69,14 @@ async function runForInsert( query) {
                 if (data.columnInfo[col].isIdentity === true && !allowIdentity)
                     continue;
 
-                if (data.columnInfo[col].dataTypeName !== 'timestamp')
-                    dataStr += (`/* ${data.columnInfo[col].columnName} */ ` + (
-                        data.rows[row][col].isNull === true ? 'null' :
+                if (data.columnInfo[col].dataTypeName !== 'timestamp') {
+                    if (includeColumnNamesAsComment) {
+                        dataStr += `/* ${data.columnInfo[col].columnName} */ `;
+                    }
+                    dataStr += ((data.rows[row][col].isNull === true ? 'null' :
                             getValue(data.rows[row][col].displayValue, data.columnInfo[col]))
                         + ' ,');
+                }
             }
 
             dataStr = dataStr.slice(0, dataStr.length - 1);
@@ -90,11 +94,14 @@ async function runForInsert( query) {
                 if (data.columnInfo[col].isIdentity === true && !allowIdentity)
                     continue;
 
-                if (data.columnInfo[col].dataTypeName !== 'timestamp')
-                    dataStr += (`/* ${data.columnInfo[col].columnName} */ ` + (
-                        data.rows[row][col].isNull === true ? 'null' :
+                if (data.columnInfo[col].dataTypeName !== 'timestamp') {
+                    if (includeColumnNamesAsComment) {
+                        dataStr += `/* ${data.columnInfo[col].columnName} */ `;
+                    }
+                    dataStr += ((data.rows[row][col].isNull === true ? 'null' :
                             getValue(data.rows[row][col].displayValue, data.columnInfo[col]))
                         + ' ,');
+                }
             }
 
             dataStr = dataStr.slice(0, dataStr.length - 1);
@@ -199,7 +206,7 @@ function IsEmptyObj(obj)
 }
 
 function extractTableInfo(sql) {
-    let regex = /\bFROM\s+([\w\.\[\]]+)|\bJOIN\s+([\w\.\[\]]+)|\bUPDATE\s+([\w\.\[\]]+)|\bINTO\s+([\w\.\[\]]+)/ig;
+    let regex = /\bFROM\s+([\w\.\s?\[\]]+)|\bJOIN\s+([\w\.\s?\[\]]+)|\bUPDATE\s+([\w\.\s?\[\]]+)|\bINTO\s+([\w\.\s?\[\]]+)/ig;
     let match;
     let tables = [];
 

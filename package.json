@@ -37,6 +37,11 @@
           "type": "boolean",
           "default": false,
           "description": "Generate Insert for each data row found"
+        },
+        "LzScripts.includeColumnNamesAsComment": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include column name as a comment in values"
         }
       }
     },
