@@ -206,7 +206,7 @@ function IsEmptyObj(obj)
 }
 
 function extractTableInfo(sql) {
-    let regex = /\bFROM\s+([\w\.\s?\[\]]+)|\bJOIN\s+([\w\.\s?\[\]]+)|\bUPDATE\s+([\w\.\s?\[\]]+)|\bINTO\s+([\w\.\s?\[\]]+)/ig;
+    let regex = /\bFROM\s+([\w\.\s\[\]]+)|\bJOIN\s+([\w\.\s\[\]]+)|\bUPDATE\s+([\w\.\s\[\]]+)|\bINTO\s+([\w\.\s\[\]]+)/ig;
     let match;
     let tables = [];
 
