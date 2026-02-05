@@ -112,18 +112,19 @@ async function runForInsert( query) {
     }
 
 
-    return PostProcessing(insetStr, tableInfo.full, vscode.workspace.getConfiguration('LzScripts'));
+    return PostProcessing(insetStr, tableInfo.full, data, vscode.workspace.getConfiguration('LzScripts'));
 }
 
 
 /**
  * @param {string[]} insetStr
+ * @param {any} data
  * @param {vscode.WorkspaceConfiguration} config
  * @param {string} table
  */
-function PostProcessing(insetStr, table, config) {
+function PostProcessing(insetStr, table, data, config) {
     let allowIdentity = config.get('addIdentityColumns') === true;
-    if (allowIdentity) {
+    if (allowIdentity && data.columnInfo.some(x=>x.isIdentity === true)) {
         insetStr.unshift(`set identity_insert ${table} on; \ngo; \n`);
         insetStr.push(`set identity_insert ${table} off; \ngo; \n`);
     }
