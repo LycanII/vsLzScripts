@@ -37,6 +37,18 @@
           "type": "boolean",
           "default": false,
           "description": "Generate Insert for each data row found"
+        },
+        "LzScripts.batchSize": {
+          "type": "number",
+          "default": 1000,
+          "maximum": 1000,
+          "minimum": 1,
+          "description": "Maximum number of rows per multi-row INSERT statement"
+        },
+        "LzScripts.includeColumnComments": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include column names as comments in generated values"
         }
       }
     },

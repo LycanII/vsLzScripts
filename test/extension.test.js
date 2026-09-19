@@ -1,15 +1,25 @@
 const assert = require('assert');
-
-// You can import and use all API from the 'vscode' module
-// as well as import your extension to test it
 const vscode = require('vscode');
-// const myExtension = require('../extension');
+const { extractTableInfo, getValue } = require('../generalFuncs');
 
 suite('Extension Test Suite', () => {
 	vscode.window.showInformationMessage('Start all tests.');
 
-	test('Sample test', () => {
-		assert.strictEqual(-1, [1, 2, 3].indexOf(5));
-		assert.strictEqual(-1, [1, 2, 3].indexOf(0));
+	test('extractTableInfo handles schema-qualified tables and aliases', () => {
+		const info = extractTableInfo('SELECT * FROM [sales].[Orders] o WHERE o.Id = 1');
+		assert.strictEqual(info.length, 1);
+		assert.strictEqual(info[0].schema, 'sales');
+		assert.strictEqual(info[0].table, 'Orders');
+		assert.strictEqual(info[0].full, '[sales].[Orders]');
+	});
+
+	test('getValue returns valid varbinary SQL syntax', () => {
+		const result = getValue('0x0102', { dataTypeName: 'varbinary', columnSize: 4 });
+		assert.strictEqual(result, '0x0102');
+	});
+
+	test('getValue converts boolean-like bit values to SQL bit literals', () => {
+		assert.strictEqual(getValue('True', { dataTypeName: 'bit' }), '1');
+		assert.strictEqual(getValue('False', { dataTypeName: 'bit' }), '0');
 	});
 });

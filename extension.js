@@ -5,58 +5,77 @@ const { runForInsert } = require('./generalFuncs');
  */
 function activate(context) {
 
-  //--> genertate to clipboard
+  //--> generate to clipboard
   context.subscriptions.push(
-    vscode.commands.registerCommand("LzScripts.InsertToClip", (context) => {
+    vscode.commands.registerCommand("LzScripts.InsertToClip", async () => {
       const editor = vscode.window.activeTextEditor;
-      var selection = editor.selection;
-      var text = editor.document.getText(selection);
-       vscode.window.withProgress({ location: vscode.ProgressLocation.Notification },
-                async (progress) => {
-                    progress.report({
-                        message: 'Running Script!',
-                    });
-                    await runForInsert(text)
-                        .then(res => {
-                            vscode.env.clipboard.writeText(res.join('\n')).then((text) => {
-                               vscode.window.showInformationMessage('Script copied to Clipboard!');
-                            });
+      if (!editor) {
+        vscode.window.showWarningMessage('LzScripts: No active SQL editor found.');
+        return;
+      }
 
-                        }).catch(err => { vscode.window.showErrorMessage(err.message); });
-                
-                        
-                }
-            );
-    }));
-    
-    //--> generate to new Tab
-    context.subscriptions.push(
-        vscode.commands.registerCommand('LzScripts.InsertToNewTab', (context) => {
-        const editor = vscode.window.activeTextEditor;
-        var selection = editor.selection;
-        var text = editor.document.getText(selection);
-           vscode.window.withProgress({ location: vscode.ProgressLocation.Notification },
-                    async (progress) => {
-                        progress.report({
-                            message: 'Running Script!',
-                        });
-                        await runForInsert( text)
-                            .then(res => {
+      const selection = editor.selection;
+      const text = editor.document.getText(selection).trim();
+      if (!text) {
+        vscode.window.showWarningMessage('LzScripts: Please select a SQL query first.');
+        return;
+      }
 
-                                vscode.workspace.openTextDocument({ content: res, language: 'sql' })
-                                    .then(doc => { vscode.window.showTextDocument(doc, { preview: false });  })
-                                    .catch(rrr => { console.error('Failed to open tab:', rrr); });    
-                                 
-                                let editor = vscode.window.activeTextEditor;
-                                    editor.edit(edit => { edit.insert(new vscode.Position(0, 0), res.join('\n')); });
-                                    vscode.window.showInformationMessage('Script copied to New Tab!');
+      await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification }, async (progress) => {
+        progress.report({ message: 'Running Script!' });
 
-                            }).catch(err => { vscode.window.showErrorMessage(err.message); });
-    
-                    }
-                );    
+        try {
+          const res = await runForInsert(text);
+          if (!res || res.length === 0) {
+            return;
+          }
 
-    }));
+          await vscode.env.clipboard.writeText(res.join('\n'));
+          vscode.window.showInformationMessage('Script copied to Clipboard!');
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          vscode.window.showErrorMessage(message || 'Failed to generate insert script.');
+        }
+      });
+    })
+  );
+
+  //--> generate to new Tab
+  context.subscriptions.push(
+    vscode.commands.registerCommand('LzScripts.InsertToNewTab', async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showWarningMessage('LzScripts: No active SQL editor found.');
+        return;
+      }
+
+      const selection = editor.selection;
+      const text = editor.document.getText(selection).trim();
+      if (!text) {
+        vscode.window.showWarningMessage('LzScripts: Please select a SQL query first.');
+        return;
+      }
+
+      await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification }, async (progress) => {
+        progress.report({ message: 'Running Script!' });
+
+        try {
+          const res = await runForInsert(text);
+          if (!res || res.length === 0) {
+            return;
+          }
+
+          const content = res.join('\n');
+          const doc = await vscode.workspace.openTextDocument({ content, language: 'sql' });
+          await vscode.window.showTextDocument(doc, { preview: false });
+          vscode.window.showInformationMessage('Script copied to New Tab!');
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          vscode.window.showErrorMessage(message || 'Failed to open generated script.');
+        }
+      });
+    })
+  );
 }
 
 
