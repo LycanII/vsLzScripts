@@ -22,8 +22,38 @@ suite('scriptBuilder', () => {
 
     const result = buildInsertStatements({ tableInfo, columnInfo, rows, addIdentityColumns: true, allowInsertPerRow: false, batchSize: MAX_INSERT_BATCH_SIZE });
     assert.strictEqual(result.length, 2);
-    assert.ok(result[0].includes('VALUES'));
-    assert.ok(result[1].includes('VALUES'));
+    assert.ok(result[0].includes("('1000')"));
+    assert.ok(!result[0].includes("('1001')"));
+    assert.ok(result[1].includes("('1001')"));
+  });
+
+  test('configured batch size controls multi-row statements', () => {
+    const tableInfo = { qualifiedName: '[dbo].[Orders]' };
+    const columnInfo = [{ columnName: 'Id', dataTypeName: 'int' }];
+    const rows = Array.from({ length: 5 }, (_, i) => ({ Id: i + 1 }));
+
+    const result = buildInsertStatements({ tableInfo, columnInfo, rows, addIdentityColumns: true, batchSize: 2 });
+    assert.strictEqual(result.length, 3);
+    assert.ok(result[0].includes("('1'),\n('2')"));
+    assert.ok(result[2].includes("('5')"));
+  });
+
+  test('rowversion columns are excluded from generated inserts', () => {
+    const tableInfo = { qualifiedName: '[dbo].[Orders]' };
+    const columnInfo = [
+      { columnName: 'Id', dataTypeName: 'int' },
+      { columnName: 'Version', dataTypeName: 'rowversion' },
+    ];
+
+    const result = buildInsertStatements({
+      tableInfo,
+      columnInfo,
+      rows: [{ Id: 1, Version: '0x01' }],
+      addIdentityColumns: true,
+    });
+
+    assert.ok(result[0].includes('[Id]'));
+    assert.ok(!result[0].includes('[Version]'));
   });
 
   test('single row mode produces one insert per row', () => {

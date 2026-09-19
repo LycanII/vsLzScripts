@@ -2,7 +2,7 @@ const MAX_INSERT_BATCH_SIZE = 1000;
 
 function buildColumnList(columnInfo, includeIdentity = false) {
   const columns = columnInfo.filter((column) => {
-    if (column.dataTypeName === 'timestamp') {
+    if (['timestamp', 'rowversion'].includes(String(column.dataTypeName || '').toLowerCase())) {
       return false;
     }
 
@@ -18,7 +18,7 @@ function buildColumnList(columnInfo, includeIdentity = false) {
 
 function buildValueList(row, columnInfo, includeIdentity = false, formatValueFn = (value) => `'${String(value).replace(/'/g, "''")}'`, includeColumnComments = false) {
   const values = columnInfo.filter((column) => {
-    if (column.dataTypeName === 'timestamp') {
+    if (['timestamp', 'rowversion'].includes(String(column.dataTypeName || '').toLowerCase())) {
       return false;
     }
 
@@ -63,7 +63,7 @@ function buildInsertStatements({ tableInfo, columnInfo, rows, addIdentityColumns
   }
 
   const columns = columnInfo.filter((column) => {
-    if (column.dataTypeName === 'timestamp') {
+    if (['timestamp', 'rowversion'].includes(String(column.dataTypeName || '').toLowerCase())) {
       return false;
     }
 
